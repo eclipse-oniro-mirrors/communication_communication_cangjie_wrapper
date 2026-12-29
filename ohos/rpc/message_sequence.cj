@@ -95,7 +95,7 @@ public class MessageSequence <: RemoteDataLite {
     public func writeInterfaceToken(token: String): Unit {
         try (ctoken = unsafe { LibC.mallocCString(token).asResource() }) {
             var errCode: Int32 = 0
-            unsafe { FfiRpcMessageSequenceImplWriteInterfaceToken(getID(), ctoken.value, inout errCode) }
+            unsafe { FfiRpcMessageSequenceImplWriteInterfaceTokenChecked(getID(), ctoken.value, inout errCode) }
             checkAndThrow(errCode)
         }
     }
@@ -112,7 +112,7 @@ public class MessageSequence <: RemoteDataLite {
     ]
     public func readInterfaceToken(): String {
         var errCode: Int32 = 0
-        let returnStr: CString = unsafe { FfiRpcMessageSequenceImplReadInterfaceToken(getID(), inout errCode) }
+        let returnStr: CString = unsafe { FfiRpcMessageSequenceImplReadInterfaceTokenChecked(getID(), inout errCode) }
         try {
             checkAndThrow(errCode)
             return returnStr.toString()
@@ -318,14 +318,14 @@ public class MessageSequence <: RemoteDataLite {
     ]
     public func readException(): Unit {
         var errCode: Int32 = 0
-        let errMsg: CString = unsafe { FfiRpcMessageSequenceImplReadException(getID(), inout errCode) }
-        if (errCode != 0) {
-            try {
+        let errMsg: CString = unsafe { FfiRpcMessageSequenceImplReadExceptionChecked(getID(), inout errCode) }
+        try {
+            if (errCode != 0) {
                 let msg = errMsg.toString()
                 throw BusinessException(errCode, msg)
-            } finally {
-                unsafe { LibC.free(errMsg) }
             }
+        } finally {
+            unsafe { LibC.free(errMsg) }
         }
     }
 
@@ -475,7 +475,7 @@ public class MessageSequence <: RemoteDataLite {
     public func writeString(val: String): Unit {
         let value: CString = unsafe { LibC.mallocCString(val) }
         var errCode: Int32 = 0
-        unsafe { FfiRpcMessageSequenceImplWriteString(getID(), value, inout errCode) }
+        unsafe { FfiRpcMessageSequenceImplWriteStringChecked(getID(), value, inout errCode) }
         unsafe { LibC.free(value) }
         checkAndThrow(errCode)
     }
@@ -663,7 +663,7 @@ public class MessageSequence <: RemoteDataLite {
     public func writeStringArray(stringArray: Array<String>): Unit {
         let value: CStringArray = CStringArray(stringArray)
         var errCode: Int32 = 0
-        unsafe { FfiRpcMessageSequenceImplWriteStringArray(getID(), value, inout errCode) }
+        unsafe { FfiRpcMessageSequenceImplWriteStringArrayChecked(getID(), value, inout errCode) }
         value.free()
         checkAndThrow(errCode)
     }
@@ -820,7 +820,7 @@ public class MessageSequence <: RemoteDataLite {
     ]
     public func readString(): String {
         var errCode: Int32 = 0
-        let returnStr: CString = unsafe { FfiRpcMessageSequenceImplReadString(getID(), inout errCode) }
+        let returnStr: CString = unsafe { FfiRpcMessageSequenceImplReadStringChecked(getID(), inout errCode) }
         try {
             checkAndThrow(errCode)
             return returnStr.toString()
@@ -993,7 +993,7 @@ public class MessageSequence <: RemoteDataLite {
     ]
     public func readStringArray(): Array<String> {
         var errCode: Int32 = 0
-        let returnArr: CStringArray = unsafe { FfiRpcMessageSequenceImplReadStringArray(getID(), inout errCode) }
+        let returnArr: CStringArray = unsafe { FfiRpcMessageSequenceImplReadStringArrayChecked(getID(), inout errCode) }
         try {
             checkAndThrow(errCode)
             return returnArr.toArray()
@@ -1319,11 +1319,15 @@ public class MessageSequence <: RemoteDataLite {
     public func writeParcelable<T>(val: T): Unit where T <: Parcelable {
         let pos = getWritePosition()
         writeInt(1)
-        try {
+        let success = try {
             val.marshalling(this)
         } catch (e: BusinessException) {
+            false
+        }
+        if (!success) {
             rewindWrite(pos)
-            checkAndThrow(ErrorCode.WriteDataToMessageSequenceError.value)
+            let code = ErrorCode.WriteDataToMessageSequenceError.value
+            throw BusinessException(code, ERR_CODE_MAP[code])
         }
     }
 
@@ -1341,11 +1345,10 @@ public class MessageSequence <: RemoteDataLite {
     ]
     public func readParcelable<T>(dataIn: T): Unit where T <: Parcelable {
         let len = readInt()
-        if (len > 0) {
-            dataIn.unmarshalling(this)
-            return
+        if (len <= 0 || !dataIn.unmarshalling(this)) {
+            let code = ErrorCode.ReadDataFromMessageSequenceError.value
+            throw BusinessException(code, ERR_CODE_MAP[code])
         }
-        checkAndThrow(ErrorCode.ReadDataFromMessageSequenceError.value)
     }
 
     /**
@@ -1362,15 +1365,20 @@ public class MessageSequence <: RemoteDataLite {
         let pos = getWritePosition()
         let result = unsafe { FfiRpcMessageSequenceImplWriteUint32(getID(), UInt32(parcelableArray.size)) }
         if (!result) {
-            checkAndThrow(ErrorCode.WriteDataToMessageSequenceError.value)
+            let code = ErrorCode.WriteDataToMessageSequenceError.value
+            throw BusinessException(code, ERR_CODE_MAP[code])
         }
         for (i in 0..parcelableArray.size) {
-            try {
+            let success = try {
                 writeInt(1)
                 parcelableArray[i].marshalling(this)
             } catch (e: BusinessException) {
+                false
+            }
+            if (!success) {
                 rewindWrite(pos)
-                checkAndThrow(ErrorCode.WriteDataToMessageSequenceError.value)
+                let code = ErrorCode.WriteDataToMessageSequenceError.value
+                throw BusinessException(code, ERR_CODE_MAP[code])
             }
         }
     }
@@ -1393,8 +1401,9 @@ public class MessageSequence <: RemoteDataLite {
         }
         for (i in 0..parcelableArray.size) {
             let len = readInt()
-            if (len > 0) {
-                parcelableArray[i].unmarshalling(this)
+            if (len <= 0 || !parcelableArray[i].unmarshalling(this)) {
+                let code = ErrorCode.ReadDataFromMessageSequenceError.value
+                throw BusinessException(code, ERR_CODE_MAP[code])
             }
         }
     }
