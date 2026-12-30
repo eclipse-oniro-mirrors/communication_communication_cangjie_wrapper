@@ -231,7 +231,7 @@ public class Ashmem <: RemoteDataLite {
         throwexception: true
     ]
     public func writeDataToAshmem(buf: Array<Byte>, size: Int64, offset: Int64): Unit {
-        if (buf.size == 0) {
+        if (buf.size == 0 || size > buf.size) {
             throw BusinessException(ErrorCode.WriteToAshmemError.value, "Write to ashmem failed.")
         }
         unsafe {

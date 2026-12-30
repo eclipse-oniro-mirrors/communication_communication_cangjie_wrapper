@@ -22,9 +22,9 @@ import ohos.ffi.RetDataI64
 foreign {
     func FfiRpcMessageSequenceImplCreate(): Int64
 
-    func FfiRpcMessageSequenceImplWriteInterfaceToken(id: Int64, tokemn: CString, errCode: CPointer<Int32>): Unit
+    func FfiRpcMessageSequenceImplWriteInterfaceTokenChecked(id: Int64, tokemn: CString, errCode: CPointer<Int32>): Unit
 
-    func FfiRpcMessageSequenceImplReadInterfaceToken(id: Int64, errCode: CPointer<Int32>): CString
+    func FfiRpcMessageSequenceImplReadInterfaceTokenChecked(id: Int64, errCode: CPointer<Int32>): CString
 
     func FfiRpcMessageSequenceImplGetSize(id: Int64, errCode: CPointer<Int32>): UInt32
 
@@ -48,7 +48,7 @@ foreign {
 
     func FfiRpcMessageSequenceImplWriteNoException(id: Int64, errCode: CPointer<Int32>): Unit
 
-    func FfiRpcMessageSequenceImplReadException(id: Int64, errCode: CPointer<Int32>): CString
+    func FfiRpcMessageSequenceImplReadExceptionChecked(id: Int64, errCode: CPointer<Int32>): CString
 
     func FfiRpcMessageSequenceImplWriteByte(id: Int64, value: Int8, errCode: CPointer<Int32>): Unit
 
@@ -66,7 +66,7 @@ foreign {
 
     func FfiRpcMessageSequenceImplWriteChar(id: Int64, value: UInt8, errCode: CPointer<Int32>): Unit
 
-    func FfiRpcMessageSequenceImplWriteString(id: Int64, value: CString, errCode: CPointer<Int32>): Unit
+    func FfiRpcMessageSequenceImplWriteStringChecked(id: Int64, value: CString, errCode: CPointer<Int32>): Unit
 
     func FfiRpcMessageSequenceImplWriteByteArray(id: Int64, value: ByteArray, errCode: CPointer<Int32>): Unit
 
@@ -84,7 +84,7 @@ foreign {
 
     func FfiRpcMessageSequenceImplWriteCharArray(id: Int64, value: CharArray, errCode: CPointer<Int32>): Unit
 
-    func FfiRpcMessageSequenceImplWriteStringArray(id: Int64, value: CStringArray, errCode: CPointer<Int32>): Unit
+    func FfiRpcMessageSequenceImplWriteStringArrayChecked(id: Int64, value: CStringArray, errCode: CPointer<Int32>): Unit
 
     func FfiRpcMessageSequenceImplWriteArrayBuffer(id: Int64, typeCode: Int32, value: CPointer<Unit>,
         byteLength: UIntNative, errCode: CPointer<Int32>): Unit
@@ -114,7 +114,7 @@ foreign {
 
     func FfiRpcMessageSequenceImplReadChar(id: Int64, errCode: CPointer<Int32>): UInt8
 
-    func FfiRpcMessageSequenceImplReadString(id: Int64, errCode: CPointer<Int32>): CString
+    func FfiRpcMessageSequenceImplReadStringChecked(id: Int64, errCode: CPointer<Int32>): CString
 
     func FfiRpcMessageSequenceImplReadByteArray(id: Int64, errCode: CPointer<Int32>): ByteArray
 
@@ -132,7 +132,7 @@ foreign {
 
     func FfiRpcMessageSequenceImplReadCharArray(id: Int64, errCode: CPointer<Int32>): CharArray
 
-    func FfiRpcMessageSequenceImplReadStringArray(id: Int64, errCode: CPointer<Int32>): CStringArray
+    func FfiRpcMessageSequenceImplReadStringArrayChecked(id: Int64, errCode: CPointer<Int32>): CStringArray
 
     func FfiRpcMessageSequenceImplReadInt8ArrayBuffer(id: Int64, errCode: CPointer<Int32>): ByteArray
 
